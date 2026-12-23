@@ -29,6 +29,9 @@ typedef struct OmniSymbols {
     const Uint8 *(*get_keyboard_state)(int *);
     SDL_Keymod (*get_mod_state)(void);
     SDL_bool (*is_text_input_active)(void);
+    void (*start_text_input)(void);
+    void (*stop_text_input)(void);
+    void (*set_text_input_rect)(const SDL_Rect *);
     SDL_bool (*has_event)(Uint32);
     SDL_bool (*has_events)(Uint32, Uint32);
     void (*flush_event)(Uint32);

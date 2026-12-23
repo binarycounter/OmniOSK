@@ -32,6 +32,13 @@ if (Python3_Interpreter_FOUND AND OMNI_BUILD_RENDERER_TEST)
                 "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/check_keyboard_image.py")
     set_tests_properties(integration_visual_overlay PROPERTIES LABELS integration SKIP_RETURN_CODE 77)
+    add_test(NAME integration_auto_open
+        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/test_auto_open.sh"
+                "${CMAKE_BINARY_DIR}/lib/libomni_osk.so"
+                "${CMAKE_BINARY_DIR}/tests/renderer/renderer"
+                "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/check_keyboard_image.py")
+    set_tests_properties(integration_auto_open PROPERTIES LABELS integration SKIP_RETURN_CODE 77)
 endif()
 if (TARGET send_x11_key AND Python3_Interpreter_FOUND AND OMNI_BUILD_RENDERER_TEST)
     add_test(NAME integration_real_input

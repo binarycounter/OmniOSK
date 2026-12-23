@@ -105,6 +105,20 @@ static int is_direction_key(const OmniConfig *config, SDL_Keycode key)
            key_matches(key, config->left_key) || key_matches(key, config->right_key);
 }
 
+void omni_sdl_input_open(OmniSdlInput *input, const OmniConfig *config,
+                         OmniOskModel *model, OmniGeneratedQueue *generated,
+                         Uint32 window_id)
+{
+    memcpy(input->pass_release, input->held, sizeof(input->held));
+    omni_osk_model_activate(model);
+    for (size_t count = 0; count < config->open_backspace_count; ++count) {
+        if (!omni_generated_backspace(generated, window_id)) {
+            omni_diag_once(24, OMNI_LOG_ERROR, "open backspace event could not be queued");
+            break;
+        }
+    }
+}
+
 int omni_sdl_input_handle(OmniSdlInput *input, const OmniConfig *config,
                           OmniOskModel *model, OmniGeneratedQueue *generated,
                           SDL_Event *event, int text_input_enabled)
@@ -127,15 +141,8 @@ int omni_sdl_input_handle(OmniSdlInput *input, const OmniConfig *config,
             }
             input->toggle_down = 1;
             if (!model->active) {
-                memcpy(input->pass_release, input->held, sizeof(input->held));
+                omni_sdl_input_open(input, config, model, generated, event->key.windowID);
                 input->pass_release[scancode] = 0;
-                omni_osk_model_activate(model);
-                for (size_t count = 0; count < config->open_backspace_count; ++count) {
-                    if (!omni_generated_backspace(generated, event->key.windowID)) {
-                        omni_diag_once(24, OMNI_LOG_ERROR, "open backspace event could not be queued");
-                        break;
-                    }
-                }
             } else if (config->mode == OMNI_MODE_INSTANT) {
                 model_result = omni_osk_model_dismiss(model, OMNI_DISMISS_CANCEL);
                 emit_model_result(config, model, generated, &model_result, event->key.windowID, text_input_enabled);

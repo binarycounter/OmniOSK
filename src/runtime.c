@@ -162,6 +162,43 @@ void omni_runtime_shutdown(OmniRuntime *runtime)
     omni_osk_model_deactivate(&runtime->model, 1);
 }
 
+/* Follows the application's own calls, not SDL_IsTextInputActive(): SDL can have text input on from the start.
+   Repeated starts don't reopen a keyboard the user has closed. */
+void omni_runtime_text_input_started(OmniRuntime *runtime)
+{
+    if (runtime->text_input_requested) {
+        return;
+    }
+    runtime->text_input_requested = 1;
+    if (!omni_runtime_ensure(runtime) || runtime->state != OMNI_RUNTIME_READY ||
+        !runtime->config.auto_open || runtime->model.active || !omni_runtime_has_presentation(runtime)) {
+        return;
+    }
+#ifdef OMNI_HAVE_EVDEV
+    if (runtime->evdev_enabled) {
+        raw_activate(runtime);
+        return;
+    }
+#endif
+    omni_sdl_input_open(&runtime->sdl_input, &runtime->config, &runtime->model, &runtime->generated,
+                        runtime->window != NULL ? SDL_GetWindowID(runtime->window) : 0);
+}
+
+void omni_runtime_text_input_stopped(OmniRuntime *runtime)
+{
+    runtime->text_input_requested = 0;
+    if (runtime->state != OMNI_RUNTIME_READY || !runtime->config.auto_open || !runtime->model.active) {
+        return;
+    }
+#ifdef OMNI_HAVE_EVDEV
+    if (runtime->evdev_enabled) {
+        raw_deactivate(runtime, 1);
+        return;
+    }
+#endif
+    omni_osk_model_deactivate(&runtime->model, 1);
+}
+
 int omni_runtime_process_event(OmniRuntime *runtime, SDL_Event *event, int text_enabled)
 {
     if (!omni_runtime_ensure(runtime) || runtime->state != OMNI_RUNTIME_READY) {

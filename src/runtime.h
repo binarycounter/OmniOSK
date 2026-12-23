@@ -29,11 +29,15 @@ typedef struct OmniRuntime {
     SDL_GLContext context;
     int initialized;
     int evdev_enabled;
+    int text_input_requested;
+    SDL_Rect text_rect; /* from SDL_SetTextInputRect; empty when unknown */
 } OmniRuntime;
 
 int omni_runtime_ensure(OmniRuntime *runtime);
 void omni_runtime_shutdown(OmniRuntime *runtime);
 int omni_runtime_process_event(OmniRuntime *runtime, SDL_Event *event, int text_enabled);
+void omni_runtime_text_input_started(OmniRuntime *runtime);
+void omni_runtime_text_input_stopped(OmniRuntime *runtime);
 void omni_runtime_tick(OmniRuntime *runtime);
 int omni_runtime_pop_generated(OmniRuntime *runtime, SDL_Event *event);
 int omni_runtime_peek_generated(const OmniRuntime *runtime, SDL_Event *event);

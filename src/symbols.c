@@ -57,6 +57,9 @@ int omni_symbols_resolve(OmniSymbols *symbols)
     OMNI_RESOLVE_FIELD(symbols, get_keyboard_state, "SDL_GetKeyboardState", 0);
     OMNI_RESOLVE_FIELD(symbols, get_mod_state, "SDL_GetModState", 0);
     OMNI_RESOLVE_FIELD(symbols, is_text_input_active, "SDL_IsTextInputActive", 0);
+    OMNI_RESOLVE_FIELD(symbols, start_text_input, "SDL_StartTextInput", 0);
+    OMNI_RESOLVE_FIELD(symbols, stop_text_input, "SDL_StopTextInput", 0);
+    OMNI_RESOLVE_FIELD(symbols, set_text_input_rect, "SDL_SetTextInputRect", 0);
     OMNI_RESOLVE_FIELD(symbols, has_event, "SDL_HasEvent", 0);
     OMNI_RESOLVE_FIELD(symbols, has_events, "SDL_HasEvents", 0);
     OMNI_RESOLVE_FIELD(symbols, flush_event, "SDL_FlushEvent", 0);
