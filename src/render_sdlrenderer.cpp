@@ -6,6 +6,8 @@
 extern "C" int omni_render_sdlrenderer(SDL_Renderer *renderer, OmniRuntime *runtime)
 {
     SDL_Texture *target;
+    int logical_width = 0;
+    int logical_height = 0;
     if (renderer == nullptr) {
         return 0;
     }
@@ -20,8 +22,17 @@ extern "C" int omni_render_sdlrenderer(SDL_Renderer *renderer, OmniRuntime *runt
         }
         return 0;
     }
+    // The overlay is laid out in window coordinates. With a logical size set, SDL would
+    // scale it a second time and move it into the letterbox.
+    SDL_RenderGetLogicalSize(renderer, &logical_width, &logical_height);
+    if (logical_width > 0 && logical_height > 0) {
+        SDL_RenderSetLogicalSize(renderer, 0, 0);
+    }
     omni_imgui_renderer_draw(runtime, renderer);
     omni_imgui_renderer_end();
+    if (logical_width > 0 && logical_height > 0) {
+        SDL_RenderSetLogicalSize(renderer, logical_width, logical_height);
+    }
     return 1;
 }
 
