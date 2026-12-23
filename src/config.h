@@ -87,6 +87,7 @@ typedef struct OmniConfig {
     size_t buffer_limit;
     size_t open_backspace_count;
     int emit_return;
+    int auto_open;
     char charset_specs[OMNI_MAX_PAGES][OMNI_MAX_PAGE_SPEC];
     size_t charset_count;
     OmniAnchor anchor;

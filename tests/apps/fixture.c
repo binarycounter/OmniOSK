@@ -123,6 +123,7 @@ int fixture_parse_options(int argc, char **argv, FixtureOptions *options)
     options->events = "";
     options->screenshot = NULL;
     options->duration_ms = 0;
+    options->text_y = -1;
     for (index = 1; index < argc; ++index) {
         if (strcmp(argv[index], "--trace") == 0 && index + 1 < argc) {
             options->trace = argv[++index];
@@ -132,6 +133,8 @@ int fixture_parse_options(int argc, char **argv, FixtureOptions *options)
             options->screenshot = argv[++index];
         } else if (strcmp(argv[index], "--duration-ms") == 0 && index + 1 < argc) {
             options->duration_ms = (unsigned int)strtoul(argv[++index], NULL, 10);
+        } else if (strcmp(argv[index], "--text-y") == 0 && index + 1 < argc) {
+            options->text_y = atoi(argv[++index]);
         } else {
             return -1;
         }

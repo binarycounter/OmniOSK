@@ -38,7 +38,7 @@ int main(int argc, char **argv)
     int direction = 1;
     FixtureMonitor monitor;
     if (fixture_parse_options(argc, argv, &options) != 0) {
-        fprintf(stderr, "usage: %s [--trace PATH] [--events SCRIPT] [--duration-ms N] [--screenshot PATH]\n", argv[0]);
+        fprintf(stderr, "usage: %s [--trace PATH] [--events SCRIPT] [--duration-ms N] [--screenshot PATH] [--text-y Y]\n", argv[0]);
         return 2;
     }
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) != 0) {
@@ -106,6 +106,11 @@ int main(int argc, char **argv)
                              (unsigned int)(viewport.w > 0 && viewport.h > 0));
         fixture_log_frame(options.trace, ++present_count, width, height);
         fixture_log_state(options.trace, "renderer", state_restored(renderer, width, height));
+        if (present_count == 1 && options.text_y >= 0) {
+            const SDL_Rect field = {20, options.text_y, 200, 30};
+            SDL_SetTextInputRect(&field);
+            SDL_StartTextInput();
+        }
         SDL_Delay(8);
     }
     if (options.screenshot != NULL && (width == 0 || height == 0 || fixture_write_renderer_screenshot(options.screenshot, renderer, width, height) != 0)) {
