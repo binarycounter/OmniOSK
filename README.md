@@ -97,6 +97,10 @@ Unknown or invalid values produce a warning and use their defaults.
 | `OMNI_CONFIRM_KEY` | key name; default `RETURN` |
 | `OMNI_BACKSPACE_KEY` | key name; default `BACKSPACE` |
 | `OMNI_CHARSET_KEY` | key name; default `TAB` |
+| `OMNI_AUTO_OPEN` | `0` or `1`; default `0`. Open when the application calls `SDL_StartTextInput`, close when it calls `SDL_StopTextInput` |
+
+If the application says where its text field is with `SDL_SetTextInputRect`, and the keyboard would cover it,
+the keyboard moves to the other half of the screen.
 
 ### Text Entry
 

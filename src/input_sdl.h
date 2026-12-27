@@ -16,6 +16,9 @@ typedef struct OmniSdlInput {
 } OmniSdlInput;
 
 void omni_sdl_input_init(OmniSdlInput *input);
+void omni_sdl_input_open(OmniSdlInput *input, const OmniConfig *config,
+                         OmniOskModel *model, OmniGeneratedQueue *generated,
+                         Uint32 window_id);
 int omni_sdl_input_handle(OmniSdlInput *input, const OmniConfig *config,
                           OmniOskModel *model, OmniGeneratedQueue *generated,
                           SDL_Event *event, int text_input_enabled);

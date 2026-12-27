@@ -379,6 +379,35 @@ SDL_Keymod SDL_GetModState(void)
     return symbols.get_mod_state == NULL ? KMOD_NONE : symbols.get_mod_state();
 }
 
+void SDL_StartTextInput(void)
+{
+    ensure_initialized();
+    if (symbols.start_text_input != NULL) {
+        symbols.start_text_input();
+    }
+    omni_runtime_text_input_started(&runtime);
+}
+
+void SDL_StopTextInput(void)
+{
+    ensure_initialized();
+    omni_runtime_text_input_stopped(&runtime);
+    if (symbols.stop_text_input != NULL) {
+        symbols.stop_text_input();
+    }
+}
+
+void SDL_SetTextInputRect(const SDL_Rect *rect)
+{
+    ensure_initialized();
+    if (rect != NULL) {
+        runtime.text_rect = *rect;
+    }
+    if (symbols.set_text_input_rect != NULL) {
+        symbols.set_text_input_rect(rect);
+    }
+}
+
 SDL_bool SDL_HasEvent(Uint32 type)
 {
     SDL_Event event;

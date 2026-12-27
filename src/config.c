@@ -258,6 +258,7 @@ void omni_config_defaults(OmniConfig *config)
     config->buffer_limit = OMNI_DEFAULT_BUFFER_LIMIT;
     config->open_backspace_count = 0;
     config->emit_return = 1;
+    config->auto_open = 0;
     strcpy(config->charset_specs[0], "lower");
     strcpy(config->charset_specs[1], "upper");
     strcpy(config->charset_specs[2], "number");
@@ -322,6 +323,7 @@ int omni_config_load(OmniConfig *config)
     config->open_backspace_count = parse_count(env_value("OMNI_OPEN_BACKSPACE_COUNT"), config->open_backspace_count,
                                                OMNI_MAX_OPEN_BACKSPACE_COUNT, "OMNI_OPEN_BACKSPACE_COUNT");
     config->emit_return = parse_bool(env_value("OMNI_EMIT_RETURN"), config->emit_return, "OMNI_EMIT_RETURN");
+    config->auto_open = parse_bool(env_value("OMNI_AUTO_OPEN"), config->auto_open, "OMNI_AUTO_OPEN");
     parse_charsets(config, env_value("OMNI_CHARSETS"));
     parse_choice(env_value("OMNI_STYLE"), "OMNI_STYLE", styles, 3, 0, &choice);
     config->style = (OmniStyle)choice;
