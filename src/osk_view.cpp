@@ -97,6 +97,9 @@ static void item_label(const OmniOskItem &item, size_t index, char *buffer, size
         std::snprintf(buffer, buffer_size, "Cancel##osk-%zu", index);
     } else if (item.kind == OMNI_ITEM_CLOSE) {
         std::snprintf(buffer, buffer_size, "Close##osk-%zu", index);
+    } else if (item.character == '#') {
+        // Dear ImGui hides a label from "##" on, so this one is drawn by hand
+        std::snprintf(buffer, buffer_size, "##osk-hash-%zu", index);
     } else {
         std::snprintf(buffer, buffer_size, "%c##osk-%zu", item.character, index);
     }
@@ -248,6 +251,11 @@ extern "C" void omni_osk_view_draw(OmniRuntime *runtime, int renderer_path)
             ImGui::PopStyleVar();
         }
         ImGui::PopStyleColor(4);
+        if (item.kind == OMNI_ITEM_CHARACTER && item.character == '#') {
+            const ImVec2 size = ImGui::CalcTextSize("#");
+            ImGui::GetWindowDrawList()->AddText(ImVec2((rect_min.x + rect_max.x - size.x) * 0.5f, (rect_min.y + rect_max.y - size.y) * 0.5f),
+                                                ImGui::GetColorU32(as_imgui(config.text_color, config.opacity)), "#");
+        }
         if (item.kind == OMNI_ITEM_BACKSPACE) {
             draw_backspace_icon(rect_min, rect_max, ImGui::GetColorU32(as_imgui(config.text_color, config.opacity)));
         } else if (icon_action) {
