@@ -64,6 +64,8 @@ extern "C" int omni_imgui_gl_begin(SDL_Window *window, OmniRuntime *runtime)
             ImGui::DestroyContext();
             return 0;
         }
+        // OmniOSK has no native IME field of its own.
+        ImGui::GetPlatformIO().Platform_SetImeDataFn = nullptr;
         gl_window = window;
         gl_ready = true;
     }
@@ -125,6 +127,7 @@ extern "C" int omni_imgui_renderer_begin(SDL_Renderer *renderer, OmniRuntime *ru
             ImGui::DestroyContext();
             return 0;
         }
+        ImGui::GetPlatformIO().Platform_SetImeDataFn = nullptr;
         renderer_handle = renderer;
         renderer_ready = true;
     }

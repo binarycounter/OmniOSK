@@ -10,6 +10,10 @@ typedef struct FixtureOptions {
     const char *events;
     const char *screenshot;
     unsigned int duration_ms;
+    int text_early;
+    int text_stop;
+    int text_repeat;
+    int logical_size;
     int text_y; /* start text input in a field at this height; -1 for none */
 } FixtureOptions;
 

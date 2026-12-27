@@ -138,16 +138,21 @@ static void position_for_anchor(const OmniConfig &config, int output_width, int 
     *y = std::max(margin, std::min(*y, std::max(margin, output_height - (int)panel_height - margin)));
 }
 
-// Moves the panel to the other half of the screen when it would cover the text being edited.
-static int clear_of_text(const SDL_Rect &text, int output_height, float panel_height, int y)
+static bool overlaps_text(const SDL_Rect &text, int x, int y, float width, float height)
 {
-    const int height = (int)panel_height;
-    if (text.h <= 0 || text.y >= y + height || text.y + text.h <= y) {
+    return text.w > 0 && text.h > 0 &&
+           (double)text.x < x + (double)width && (double)text.x + text.w > x &&
+           (double)text.y < y + (double)height && (double)text.y + text.h > y;
+}
+
+static int clear_of_text(const SDL_Rect &text, int output_height,
+                         float panel_width, float panel_height, int x, int y)
+{
+    if (!overlaps_text(text, x, y, panel_width, panel_height)) {
         return y;
     }
-    const int mirrored = output_height - height - y;
-    const bool covers = text.y < mirrored + height && text.y + text.h > mirrored;
-    return covers ? y : mirrored;
+    const int mirrored = std::max(0, output_height - (int)panel_height - y);
+    return overlaps_text(text, x, mirrored, panel_width, panel_height) ? y : mirrored;
 }
 
 } // namespace
@@ -182,7 +187,11 @@ extern "C" void omni_osk_view_draw(OmniRuntime *runtime, int renderer_path)
     panel_height = content_height;
     vertical_offset = std::max(0.0f, (available_height - (float)model.layout_rows * unit) * 0.5f);
     position_for_anchor(config, output_width, output_height, panel_width, panel_height, &window_x, &window_y);
-    window_y = clear_of_text(runtime->text_rect, output_height, panel_height, window_y);
+    if (config.auto_open && runtime->text_input_requested &&
+        (runtime->text_rect_window == nullptr || runtime->text_rect_window == runtime->window)) {
+        window_y = clear_of_text(runtime->text_rect, output_height, panel_width, panel_height,
+                                 window_x, window_y);
+    }
 
     ImGui::SetNextWindowPos(ImVec2((float)window_x, (float)window_y), ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(panel_width, panel_height), ImGuiCond_Always);

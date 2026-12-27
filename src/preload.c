@@ -105,6 +105,10 @@ SDL_Window *SDL_CreateWindow(const char *title, int x, int y, int w, int h, Uint
 void SDL_DestroyWindow(SDL_Window *window)
 {
     ensure_initialized();
+    if (window == runtime.text_rect_window) {
+        runtime.text_rect = (SDL_Rect){0};
+        runtime.text_rect_window = NULL;
+    }
     if (window == runtime.window) {
         if (runtime.context == NULL || SDL_GL_GetCurrentContext() == runtime.context) {
             omni_render_gl_shutdown();
@@ -400,8 +404,15 @@ void SDL_StopTextInput(void)
 void SDL_SetTextInputRect(const SDL_Rect *rect)
 {
     ensure_initialized();
-    if (rect != NULL) {
+    if (runtime.config.auto_open && rect != NULL) {
         runtime.text_rect = *rect;
+        runtime.text_rect_window = SDL_GetKeyboardFocus();
+        if (runtime.text_rect_window == NULL) {
+            runtime.text_rect_window = runtime.window;
+        }
+    } else {
+        runtime.text_rect = (SDL_Rect){0};
+        runtime.text_rect_window = NULL;
     }
     if (symbols.set_text_input_rect != NULL) {
         symbols.set_text_input_rect(rect);
@@ -484,6 +495,10 @@ Uint8 SDL_EventState(Uint32 type, int state)
 void SDL_GL_SwapWindow(SDL_Window *window)
 {
     ensure_initialized();
+    if (runtime.text_input_pending && window == runtime.window &&
+        SDL_GL_GetCurrentContext() == runtime.context) {
+        omni_runtime_try_auto_open(&runtime);
+    }
     if (omni_runtime_active(&runtime)) {
         (void)omni_render_gl(window, &runtime);
     }
@@ -495,6 +510,10 @@ void SDL_GL_SwapWindow(SDL_Window *window)
 void SDL_RenderPresent(SDL_Renderer *renderer)
 {
     ensure_initialized();
+    if (runtime.text_input_pending && renderer == runtime.renderer && renderer != NULL &&
+        SDL_GetRenderTarget(renderer) == NULL) {
+        omni_runtime_try_auto_open(&runtime);
+    }
     if (omni_runtime_active(&runtime)) {
         (void)omni_render_sdlrenderer(renderer, &runtime);
     }

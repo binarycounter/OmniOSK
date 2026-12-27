@@ -162,8 +162,36 @@ void omni_runtime_shutdown(OmniRuntime *runtime)
     omni_osk_model_deactivate(&runtime->model, 1);
 }
 
-/* Follows the application's own calls, not SDL_IsTextInputActive(): SDL can have text input on from the start.
-   Repeated starts don't reopen a keyboard the user has closed. */
+void omni_runtime_try_auto_open(OmniRuntime *runtime)
+{
+    if (!runtime->text_input_pending || runtime->state != OMNI_RUNTIME_READY ||
+        !runtime->config.auto_open || !omni_runtime_has_presentation(runtime) ||
+        runtime->window == NULL) {
+        return;
+    }
+    runtime->text_input_pending = 0;
+    if (runtime->text_rect_window == NULL) {
+        runtime->text_rect_window = runtime->window;
+    }
+    if (runtime->model.active) {
+        return;
+    }
+#ifdef OMNI_HAVE_EVDEV
+    if (runtime->evdev_enabled) {
+        raw_activate(runtime);
+        for (size_t count = 0; count < runtime->config.open_backspace_count; ++count) {
+            (void)omni_uinput_emit(&runtime->evdev.writer, KEY_BACKSPACE, 1);
+            (void)omni_uinput_emit(&runtime->evdev.writer, KEY_BACKSPACE, 0);
+        }
+        return;
+    }
+#endif
+    omni_sdl_input_open(&runtime->sdl_input, &runtime->config, &runtime->model, &runtime->generated,
+                        SDL_GetWindowID(runtime->window));
+}
+
+/* Track explicit starts, not SDL's default text-input state. A pending
+   request survives renderer creation; a fulfilled request is not repeated. */
 void omni_runtime_text_input_started(OmniRuntime *runtime)
 {
     if (runtime->text_input_requested) {
@@ -171,22 +199,19 @@ void omni_runtime_text_input_started(OmniRuntime *runtime)
     }
     runtime->text_input_requested = 1;
     if (!omni_runtime_ensure(runtime) || runtime->state != OMNI_RUNTIME_READY ||
-        !runtime->config.auto_open || runtime->model.active || !omni_runtime_has_presentation(runtime)) {
+        !runtime->config.auto_open) {
         return;
     }
-#ifdef OMNI_HAVE_EVDEV
-    if (runtime->evdev_enabled) {
-        raw_activate(runtime);
-        return;
-    }
-#endif
-    omni_sdl_input_open(&runtime->sdl_input, &runtime->config, &runtime->model, &runtime->generated,
-                        runtime->window != NULL ? SDL_GetWindowID(runtime->window) : 0);
+    runtime->text_input_pending = 1;
+    omni_runtime_try_auto_open(runtime);
 }
 
 void omni_runtime_text_input_stopped(OmniRuntime *runtime)
 {
     runtime->text_input_requested = 0;
+    runtime->text_input_pending = 0;
+    runtime->text_rect = (SDL_Rect){0};
+    runtime->text_rect_window = NULL;
     if (runtime->state != OMNI_RUNTIME_READY || !runtime->config.auto_open || !runtime->model.active) {
         return;
     }
@@ -246,6 +271,11 @@ int omni_runtime_has_presentation(const OmniRuntime *runtime)
 
 void omni_runtime_set_window(OmniRuntime *runtime, SDL_Window *window)
 {
+    if (runtime->window != window && runtime->text_rect_window != NULL &&
+        runtime->text_rect_window != window) {
+        runtime->text_rect = (SDL_Rect){0};
+        runtime->text_rect_window = NULL;
+    }
     runtime->window = window;
 }
 
@@ -261,6 +291,8 @@ void omni_runtime_set_context(OmniRuntime *runtime, SDL_GLContext context)
 
 void omni_runtime_presentation_lost(OmniRuntime *runtime)
 {
+    runtime->text_rect = (SDL_Rect){0};
+    runtime->text_rect_window = NULL;
     omni_osk_model_deactivate(&runtime->model, 1);
     omni_generated_clear(&runtime->generated);
     omni_sdl_input_init(&runtime->sdl_input);

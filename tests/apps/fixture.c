@@ -124,6 +124,10 @@ int fixture_parse_options(int argc, char **argv, FixtureOptions *options)
     options->screenshot = NULL;
     options->duration_ms = 0;
     options->text_y = -1;
+    options->text_early = 0;
+    options->text_stop = 0;
+    options->text_repeat = 0;
+    options->logical_size = 0;
     for (index = 1; index < argc; ++index) {
         if (strcmp(argv[index], "--trace") == 0 && index + 1 < argc) {
             options->trace = argv[++index];
@@ -135,6 +139,16 @@ int fixture_parse_options(int argc, char **argv, FixtureOptions *options)
             options->duration_ms = (unsigned int)strtoul(argv[++index], NULL, 10);
         } else if (strcmp(argv[index], "--text-y") == 0 && index + 1 < argc) {
             options->text_y = atoi(argv[++index]);
+        } else if (strcmp(argv[index], "--text-early") == 0) {
+            options->text_early = 1;
+        } else if (strcmp(argv[index], "--text-stop") == 0) {
+            options->text_stop = 1;
+        } else if (strcmp(argv[index], "--text-repeat") == 0) {
+            options->text_repeat = 1;
+        } else if (strcmp(argv[index], "--logical-size") == 0) {
+            options->logical_size = 1;
+        } else if (strcmp(argv[index], "--letterbox") == 0) {
+            options->logical_size = 2;
         } else {
             return -1;
         }

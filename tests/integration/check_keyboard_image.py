@@ -35,24 +35,20 @@ def bands(values):
     return result
 
 
-def main():
-    if len(sys.argv) not in (4, 5):
-        raise SystemExit("usage: check_keyboard_image.py <gles3|renderer> IMAGE PAGE [MIN_FIRST_ROW_KEYS]")
-    backend = sys.argv[1]
-    page = sys.argv[3]
-    minimum_keys = int(sys.argv[4]) if len(sys.argv) == 5 else 8
-    width, height, pixels = read_ppm(sys.argv[2])
-    first_scanline = int(height * 0.35)
+def check_keyboard(width, height, pixels, page, minimum_keys, position):
+    first_scanline = 0 if position == "top" else int(height * 0.35)
+    last_scanline = int(height * 0.65) if position == "top" else height
     row_counts = [
         sum(is_key_pixel(pixels, width, x, y) for x in range(width))
-        for y in range(first_scanline, height)
+        for y in range(first_scanline, last_scanline)
     ]
     row_bands = [(start + first_scanline, end + first_scanline) for start, end in bands([count >= 40 for count in row_counts])]
+    row_bands = [(start, end) for start, end in row_bands if end - start >= 4]
     expected_rows = 5 if page == "special" else 4
     if len(row_bands) < expected_rows:
-        raise AssertionError(f"{backend}: expected {expected_rows} keyboard rows for {page}, found {row_bands}")
+        return False
 
-    key_bands = row_bands[-expected_rows:]
+    key_bands = row_bands[:expected_rows] if position == 'top' else row_bands[-expected_rows:]
     first_start, first_end = key_bands[0]
     sample_row = (first_start + first_end) // 2
     runs = []
@@ -65,8 +61,25 @@ def main():
             if x - start >= 12:
                 runs.append((start, x - 1))
             start = None
-    if len(runs) < minimum_keys:
-        raise AssertionError(f"{backend}: expected {minimum_keys} keys in the first row, found {runs}")
+    return len(runs) >= minimum_keys
+
+
+def main():
+    if len(sys.argv) not in (4, 5, 6):
+        raise SystemExit("usage: check_keyboard_image.py <gles3|renderer> IMAGE PAGE [MIN_FIRST_ROW_KEYS] [top|bottom|none]")
+    backend = sys.argv[1]
+    page = sys.argv[3]
+    minimum_keys = int(sys.argv[4]) if len(sys.argv) >= 5 else 8
+    position = sys.argv[5] if len(sys.argv) == 6 else "bottom"
+    width, height, pixels = read_ppm(sys.argv[2])
+    if position == "none":
+        if any(check_keyboard(width, height, pixels, page, minimum_keys, side) for side in ("top", "bottom")):
+            raise AssertionError(f"{backend}: keyboard unexpectedly visible")
+    elif position in ("top", "bottom"):
+        if not check_keyboard(width, height, pixels, page, minimum_keys, position):
+            raise AssertionError(f"{backend}: expected {page} keyboard at {position}")
+    else:
+        raise SystemExit("invalid keyboard position")
 
 
 if __name__ == "__main__":
